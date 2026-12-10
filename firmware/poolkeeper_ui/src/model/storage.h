@@ -11,6 +11,7 @@ void storage_save_program(ChannelId id);
 void storage_save_salt();
 void storage_save_layout();
 void storage_save_stats();
+void storage_save_tilt();
 void storage_save_modes();
 bool storage_load_modes(Mode out[CH_COUNT]);
 void storage_factory_reset();

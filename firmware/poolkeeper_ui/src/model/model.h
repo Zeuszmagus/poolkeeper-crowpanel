@@ -87,6 +87,7 @@ struct AppState {
   Layout layout;
   Stats stats;
   uint16_t next_period_id;
+  int16_t disp_tilt;     // kijelző dőléskorrekció, tized fok
   uint32_t rev;          // minden változásnál nő
 };
 

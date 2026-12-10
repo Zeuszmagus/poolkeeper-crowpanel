@@ -92,6 +92,15 @@ A repó nyilvánossága: a release-fájlokat a panel bejelentkezés nélkül tö
 - ✅ A GitHub-repó (`Zeuszmagus/poolkeeper-crowpanel`, nyilvános) és a GitHub Actions felhős fordítás működik, egy kiadás kb. 4 perc.
 - ⚠️ Az ESP32 core 3.3.8 a HTTPS-átirányítás után elveszíti a tanúsítványcsomagot. Ezért a firmware az átirányításokat maga követi, minden lépésben új klienssel ([net/ota.cpp](firmware/poolkeeper_ui/src/net/ota.cpp)). A v0.4.0 és a v0.4.1 kiadás emiatt nem tud frissíteni, ezeket ne telepítsd.
 
+## Kijelző dőléskorrekció (firmware 0.5.1, build 9)
+
+Ha a panel ferdén került a dobozba, a kép szoftveresen kiegyenesíthető ±10°-on belül, 0,5°-os lépésekben.
+
+- **Beállítás:** Menü → Névjegy → hosszú nyomás (Telepítői beállítások) → *Kijelző dőlése*. Nyomd meg, forgasd a gyűrűt. A segédvonalakon élőben látod az eredményt. Újabb nyomással mented, hosszú nyomással elveted. A **+** érték az óramutató járásával egyező irány.
+- **Konzol:** `tilt N` (tized fokban, pl. `tilt 25` = +2,5°), azonnal mentve.
+- **Működés:** az LVGL a teljes, egyenes képet a PSRAM-ba rajzolja (DIRECT mód). A kiküldés a változott terület elforgatott képét bilineáris mintavétellel számolja ([hal/board.cpp](firmware/poolkeeper_ui/src/hal/board.cpp)). Az érintés koordinátái ugyanezzel a szöggel visszaforognak. A `shot` képernyőkép az egyenes, forgatás előtti képet adja.
+- A beállítás a gyári visszaállítás (`nvsreset`) után is megmarad, mert a beépítéshez tartozik.
+
 ## Kimeneti relémodul (firmware 0.5.0, build 8)
 
 **Modul:** Waveshare Modbus RTU Relay 4CH (RS485, 9600 8N1, 1-es cím). **Tápja:** 7–36 V DC, külön tápegységről.

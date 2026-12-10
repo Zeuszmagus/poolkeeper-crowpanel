@@ -21,6 +21,9 @@ constexpr int AUX_I2C_SDA = 38, AUX_I2C_SCL = 39;
 void board_begin();
 void board_set_backlight(uint8_t pct);
 lv_display_t *board_display();
+// Szoftveres képdöntés tized fokban (+ = óramutató járásával egyezően, ±100), az érintést is követi.
+void board_set_tilt(int tenths);
+int board_tilt();
 
 // Gyűrű / gomb események (a hardvertask tölti, a loop() üríti).
 enum class KnobEvent : uint8_t { None, Cw, Ccw, Click, DoubleClick, LongPress };

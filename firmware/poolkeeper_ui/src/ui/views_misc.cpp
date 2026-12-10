@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "../app_config.h"
 #include "../model/storage.h"
@@ -104,11 +105,12 @@ public:
   void refresh() override { lv_obj_invalidate(canvas_); }
   // A Hálózat nézet megnyitása nem veti el a még nem mentett elrendezést
   void on_leave() override {
+    if (state_ == St::Tilt) board_set_tilt(g_state.disp_tilt);  // nem mentett dőlés elvetése
     if (!child_open_) fresh_ = true;
   }
 
   void on_knob(KnobEvent ev) override {
-    const int n = CH_COUNT + 3;  // eszközök + Hálózat + Mentés + Kilépés
+    const int n = CH_COUNT + 4;  // eszközök + Hálózat + Kijelző dőlése + Mentés + Kilépés
     switch (state_) {
       case St::List:
         if (ev == KnobEvent::Cw) sel_ = (sel_ + 1) % n;
@@ -117,8 +119,10 @@ public:
           if (sel_ == CH_COUNT) {
             child_open_ = true;
             ui_push(view_net(), +1);
-          } else if (sel_ == CH_COUNT + 1) save();
-          else if (sel_ == CH_COUNT + 2) exit_();
+          } else if (sel_ == CH_COUNT + 1) {
+            state_ = St::Tilt;
+          } else if (sel_ == CH_COUNT + 2) save();
+          else if (sel_ == CH_COUNT + 3) exit_();
           else {
             act_ = 0;
             state_ = St::Action;
@@ -141,6 +145,19 @@ public:
             state_ = St::List;
           }
         } else if (ev == KnobEvent::DoubleClick || ev == KnobEvent::LongPress) state_ = St::List;
+        break;
+      case St::Tilt:  // élő előnézet; nyomás: mentés, hosszú nyomás: elvetés
+        if (ev == KnobEvent::Cw) board_set_tilt(board_tilt() + 5);
+        else if (ev == KnobEvent::Ccw) board_set_tilt(board_tilt() - 5);
+        else if (ev == KnobEvent::Click) {
+          g_state.disp_tilt = (int16_t)board_tilt();
+          storage_save_tilt();
+          ui_toast(LV_SYMBOL_OK " Dőlés mentve", col::ON);
+          state_ = St::List;
+        } else if (ev == KnobEvent::DoubleClick || ev == KnobEvent::LongPress) {
+          board_set_tilt(g_state.disp_tilt);
+          state_ = St::List;
+        }
         break;
       case St::Move:
         if (ev == KnobEvent::Cw && sel_ < CH_COUNT - 1) {
@@ -165,7 +182,7 @@ public:
   }
 
 private:
-  enum class St : uint8_t { List, Action, Move };
+  enum class St : uint8_t { List, Action, Move, Tilt };
   void swap(int a, int b) {
     const uint8_t t = work_.order[a];
     work_.order[a] = work_.order[b];
@@ -193,9 +210,20 @@ private:
     if (v->sel_ == CH_COUNT) {
       draw_text(l, &pk_font_36, col::YELLOW, LV_SYMBOL_WIFI " Hálózat", cx, 172, 260);
       draw_text(l, &pk_font_16, col::MUTED, "Wi-Fi, pontos idő, távoli frissítés", cx, 214, 240);
+    } else if (v->sel_ == CH_COUNT + 1) {
+      const int t = board_tilt();
+      snprintf(b, sizeof b, "%s%d,%d°", t > 0 ? "+" : t < 0 ? "–" : "", abs(t) / 10, abs(t) % 10);
+      const bool ed = v->state_ == St::Tilt;
+      draw_text(l, &pk_font_28, ed ? col::TEXT : col::YELLOW, "Kijelző dőlése", cx, 112, 260);
+      draw_text(l, &pk_font_36, ed ? col::YELLOW : col::TEXT, b, cx, 162, 200);
+      draw_text(l, &pk_font_16, col::MUTED, ed ? "Forgasd: 0,5° · nyomd meg: mentés" : "Nyomd meg: beállítás", cx, 206, 250);
+      if (ed) {  // vízszintes és függőleges segédvonal az igazításhoz
+        draw_line(l, 22, 250, 338, 250, 2, col::MUTED, false);
+        draw_line(l, 180, 232, 180, 268, 2, col::MUTED, false);
+      }
     } else if (v->sel_ > CH_COUNT) {
-      draw_text(l, &pk_font_36, col::YELLOW, v->sel_ == CH_COUNT + 1 ? LV_SYMBOL_SAVE " Mentés" : "Kilépés", cx, 172, 240);
-      if (v->sel_ == CH_COUNT + 1)
+      draw_text(l, &pk_font_36, col::YELLOW, v->sel_ == CH_COUNT + 2 ? LV_SYMBOL_SAVE " Mentés" : "Kilépés", cx, 172, 240);
+      if (v->sel_ == CH_COUNT + 2)
         draw_text(l, &pk_font_16, v->dirty_ ? col::YELLOW : col::DIM, v->dirty_ ? "Nem mentett módosítás" : "Nincs változás",
                   cx, 214, 220);
     } else {
@@ -225,8 +253,8 @@ private:
         }
       }
     }
-    for (int k = 0; k < CH_COUNT + 3; ++k) {
-      const int x = cx + (k - (CH_COUNT + 2) / 2.0f) * 14;
+    for (int k = 0; k < CH_COUNT + 4; ++k) {
+      const int x = cx + (k - (CH_COUNT + 3) / 2.0f) * 14;
       draw_circle(l, x, 296, k == v->sel_ ? 5 : 3, k == v->sel_ ? col::YELLOW : col::DIM);
     }
   }

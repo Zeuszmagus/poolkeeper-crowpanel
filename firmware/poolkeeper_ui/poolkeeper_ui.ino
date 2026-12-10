@@ -32,6 +32,7 @@ void setup() {
   storage_begin();
   controller_begin();
   board_begin();
+  board_set_tilt(g_state.disp_tilt);
   ui_begin();
   lv_timer_handler();
   net_begin();

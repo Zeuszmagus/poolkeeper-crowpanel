@@ -33,6 +33,7 @@ void help() {
       "  prog CH HH:MM-HH:MM [...]  program közvetlen mentése (CH 0..6)\n"
       "  mode CH auto|off|man\n"
       "  wifi SSID [JELSZO] | wififorget | portal 1|0 | otaurl URL | otacheck | net\n"
+      "  tilt [N]             kijelző dőlése tized fokban (+ = óramutató szerint)\n"
       "  profile basic|full | nvsreset | status | shot | help");
 }
 
@@ -175,6 +176,14 @@ void exec(char *cmd) {
     ESP.restart();
   } else if (!strcmp(cmd, "status")) status();
   else if (!strcmp(cmd, "shot")) ui_send_screenshot();
+  else if (!strcmp(cmd, "tilt")) {  // tilt [N]: dőléskorrekció tized fokban (mentve)
+    if (arg) {
+      board_set_tilt(atoi(arg));
+      g_state.disp_tilt = (int16_t)board_tilt();
+      storage_save_tilt();
+    }
+    Serial.printf("tilt=%d (tized fok)\n", board_tilt());
+  }
   else if (!strcmp(cmd, "help")) help();
   else {
     Serial.printf("ERR ismeretlen parancs: %s\n", cmd);

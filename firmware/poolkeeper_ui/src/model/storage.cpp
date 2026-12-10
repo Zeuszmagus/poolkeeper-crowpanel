@@ -63,6 +63,7 @@ void storage_begin() {
   Layout l;
   if (prefs.getBytes("layout", &l, sizeof l) == sizeof l && layout_valid(l)) s.layout = l;
   s.stats.total_s = prefs.getUInt("tot", 0);
+  s.disp_tilt = prefs.getShort("tilt", 0);
   Serial.println("[nvs] beállítások betöltve");
 }
 
@@ -82,6 +83,8 @@ void storage_save_salt() {
 
 void storage_save_layout() { prefs.putBytes("layout", &g_state.layout, sizeof(Layout)); }
 
+void storage_save_tilt() { prefs.putShort("tilt", g_state.disp_tilt); }
+
 void storage_save_stats() { prefs.putUInt("tot", g_state.stats.total_s); }
 
 void storage_save_modes() {
@@ -100,4 +103,5 @@ bool storage_load_modes(Mode out[CH_COUNT]) {
 void storage_factory_reset() {
   prefs.clear();
   prefs.putUInt("schema", SCHEMA);
+  storage_save_tilt();  // a dőléskorrekció a beépítéshez tartozik, nem felhasználói beállítás
 }
